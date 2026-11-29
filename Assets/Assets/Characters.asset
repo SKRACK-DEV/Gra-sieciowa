@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1cb5388ede25c498ba6f0867059605, type: 3}
+  m_Name: Characters
+  m_EditorClassIdentifier: 
+  characters:
+  - displayName: Fox
+    preview: {fileID: -632178860, guid: 94e30015d90bb9c42aac9157fa5d96d3, type: 3}
+    animator: {fileID: 9100000, guid: 32492542a0b16f34c9375f56bbb90846, type: 2}
+  - displayName: Cow
+    preview: {fileID: -5345560241079780920, guid: 7d67e2f0ac00c684fbdc3b8ae05acb9f, type: 3}
+    animator: {fileID: 9100000, guid: 3467076de9a665b4d987eca2cdf945a8, type: 2}
+  - displayName: Rabbit
+    preview: {fileID: -2956455614790974670, guid: d75afcd7095bfb94c9990ce9bbe2915a, type: 3}
+    animator: {fileID: 9100000, guid: 881d8ba07bff91b4487b0f9cc57df9c1, type: 2}
+  - displayName: Sheep
+    preview: {fileID: 8999477905645186640, guid: 69761ff6e5cedb246abec822df09c13f, type: 3}
+    animator: {fileID: 9100000, guid: 97e9809f343ea0346be764883e396254, type: 2}
+  - displayName: Wolf
+    preview: {fileID: -1193138870, guid: abba8c49432c0ee4cab4192056905ed8, type: 3}
+    animator: {fileID: 9100000, guid: 7c7307732429ef44cb7870d9765cf301, type: 2}

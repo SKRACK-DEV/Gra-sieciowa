@@ -11,6 +11,12 @@ public class LobbyManager : NetworkBehaviour
     [SerializeField] private TMP_Text codeText;
     [SerializeField] private Button readyBtn;
     [SerializeField] private Button startBtn;
+    
+    [SerializeField] private CharacterDatabase characters;
+    [SerializeField] private Button prevCharBtn;
+    [SerializeField] private Button nextCharBtn;
+    [SerializeField] private Image charPreview;
+    [SerializeField] private TMP_Text charNameText;
 
     private NetworkList<ulong> readyClients;
     private readonly NetworkVariable<int> playerCount = new();
@@ -20,6 +26,9 @@ public class LobbyManager : NetworkBehaviour
         readyClients = new NetworkList<ulong>();
         readyBtn.onClick.AddListener(() => ToggleReadyServerRpc());
         startBtn.onClick.AddListener(StartGame);
+        
+        prevCharBtn.onClick.AddListener(() => ChangeCharacter(-1));
+        nextCharBtn.onClick.AddListener(() => ChangeCharacter(1));
     }
 
     public override void OnNetworkSpawn()
@@ -35,8 +44,11 @@ public class LobbyManager : NetworkBehaviour
         }
 
         startBtn.gameObject.SetActive(IsHost);
-        codeText.text = IsHost ? "Code: " + TestRelay.LastJoinCode : "";
+        codeText.text = IsHost ? "Kod: " + TestRelay.LastJoinCode : "";
         Refresh();
+        
+        ShowCharacter();
+        SetCharacterServerRpc(CharacterSelection.LocalIndex);
     }
 
     public override void OnNetworkDespawn()
@@ -54,6 +66,7 @@ public class LobbyManager : NetworkBehaviour
     private void OnClientDisconnected(ulong id)
     {
         if (readyClients.Contains(id)) readyClients.Remove(id);
+        CharacterSelection.Choices.Remove(id);  
         playerCount.Value = NetworkManager.ConnectedClientsIds.Count(c => c != id);
     }
 
@@ -64,20 +77,41 @@ public class LobbyManager : NetworkBehaviour
         if (readyClients.Contains(id)) readyClients.Remove(id);
         else readyClients.Add(id);
     }
+    private void ChangeCharacter(int dir)
+    {
+        if (characters == null || characters.Count == 0) return;
+        CharacterSelection.LocalIndex = (CharacterSelection.LocalIndex + dir + characters.Count) % characters.Count;
+        ShowCharacter();
+        SetCharacterServerRpc(CharacterSelection.LocalIndex);
+    }
+
+    private void ShowCharacter()
+    {
+        if (characters == null || characters.Count == 0) return;
+        var entry = characters.characters[CharacterSelection.LocalIndex];
+        charPreview.sprite = entry.preview;
+        charNameText.text = entry.displayName;
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    private void SetCharacterServerRpc(int index, ServerRpcParams p = default)
+    {
+        Debug.Log($"[Skin] host chose {index} from client {p.Receive.SenderClientId}");
+        CharacterSelection.Choices[p.Receive.SenderClientId] = index;
+    }
 
     private void Refresh()
     {
         bool iAmReady = readyClients.Contains(NetworkManager.LocalClientId);
         statusText.text = $"Players: {playerCount.Value}/2   Ready: {readyClients.Count}/{playerCount.Value}";
-        readyBtn.GetComponentInChildren<TMP_Text>().text = iAmReady ? "Not ready" : "Ready";
+        readyBtn.GetComponentInChildren<TMP_Text>().text = iAmReady ? "Cancel" : "Ready";
         startBtn.interactable = IsHost && playerCount.Value == 2 && readyClients.Count == 2;
     }
 
     private void StartGame()
     {
         if (!IsServer || playerCount.Value != 2 || readyClients.Count != 2) return;
-
-     
+        
         if (LobbyHelper.Instance != null) LobbyHelper.Instance.CloseLobby();
 
         GameManager.CurrentLevel = 0;

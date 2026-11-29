@@ -4,6 +4,52 @@ using UnityEngine;
 public class PlayerNetwork : NetworkBehaviour
 {
     public float moveSpeed = 5f;
+    [SerializeField] private CharacterDatabase characters;
+
+    public NetworkVariable<int> SkinIndex = new(0);
+
+    public override void OnNetworkSpawn()
+    {
+        SkinIndex.OnValueChanged += (_, _) => ApplySkin();
+        ApplySkin();
+    }
+
+    private void ApplySkin()
+    {
+        if (characters == null)
+        {
+            Debug.LogWarning("[Skin] Pole Characters w PlayerNetwork jest puste (przypisz asset na PREFABIE Foxa).");
+            return;
+        }
+        if (characters.Count == 0)
+        {
+            Debug.LogWarning("[Skin] Asset Characters nie ma wpisów.");
+            return;
+        }
+
+        int idx = Mathf.Clamp(SkinIndex.Value, 0, characters.Count - 1);
+        var entry = characters.characters[idx];
+        var anim = GetComponent<Animator>();
+        var sr = GetComponentInChildren<SpriteRenderer>();
+
+        Debug.Log($"[Skin] gracz {OwnerClientId}: index={idx}, wpis='{entry.displayName}', " +
+                  $"animator={(entry.animator ? entry.animator.name : "brak")}, " +
+                  $"preview={(entry.preview ? entry.preview.name : "brak")}");
+
+        if (entry.animator != null)
+        {
+            if (anim != null) { anim.enabled = true; anim.runtimeAnimatorController = entry.animator; }
+        }
+        else if (entry.preview != null)
+        {
+            if (anim != null) anim.enabled = false;
+            if (sr != null) sr.sprite = entry.preview;
+        }
+        else
+        {
+            Debug.LogWarning($"[Skin] Wpis '{entry.displayName}' nie ma ani Animatora, ani Preview.");
+        }
+    }
 
     private void Update()
     {
@@ -35,10 +81,7 @@ public class PlayerNetwork : NetworkBehaviour
         p.y = Mathf.Clamp(p.y, -half.y, half.y);
         transform.position = p;
 
-        
-        if (moveX > 0)
-            transform.localScale = new Vector3(1, 1, 1);
-        else if (moveX < 0)
-            transform.localScale = new Vector3(-1, 1, 1);
+        if (moveX > 0) transform.localScale = new Vector3(1, 1, 1);
+        else if (moveX < 0) transform.localScale = new Vector3(-1, 1, 1);
     }
 }

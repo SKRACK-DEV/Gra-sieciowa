@@ -11,21 +11,29 @@ public class ServerBrowserUi : MonoBehaviour
     [SerializeField] private Button rowPrefab;
     [SerializeField] private Button refreshBtn;
 
-    private async void Start()
-    {
-        refreshBtn.onClick.AddListener(Refresh);
+    private float nextRefreshTime;
+    private bool listenerAdded;
 
-       //tu czekamy sb na logowanie gracza przez test reley
-       
-       
+    private async void OnEnable()
+    {
+        if (!listenerAdded)
+        {
+            refreshBtn.onClick.AddListener(Refresh);
+            listenerAdded = true;
+        }
+        
         while (UnityServices.State != ServicesInitializationState.Initialized) await Task.Yield();
         while (!AuthenticationService.Instance.IsSignedIn) await Task.Yield();
 
+        if (!isActiveAndEnabled) return;
         Refresh();
     }
 
     private async void Refresh()
     {
+        if (Time.time < nextRefreshTime) return;
+        nextRefreshTime = Time.time + 1.6f;
+
         foreach (Transform c in listRoot) Destroy(c.gameObject);
 
         var lobbies = await LobbyHelper.Instance.QueryLobbies();

@@ -27,6 +27,8 @@ public class GameManager : NetworkBehaviour
     [SerializeField] private Button restartBtn;
     [SerializeField] private Button nextLevelBtn;
     [SerializeField] private Button lobbyBtn;
+    
+    [SerializeField] private AudioClip coinClip; // to do podnoszenia coinów
 
     public Vector2 AreaSize => areaSize;
     public NetworkVariable<bool> IsPlaying = new();
@@ -76,6 +78,9 @@ public class GameManager : NetworkBehaviour
             var p = Instantiate(playerPrefab, spawnPoints[i % spawnPoints.Length], Quaternion.identity);
             p.SpawnAsPlayerObject(id, true);
             i++;
+            int skin = CharacterSelection.Get(id);
+            Debug.Log($"[Skin] spawn player {id} with index {skin}");
+            p.GetComponent<PlayerNetwork>().SkinIndex.Value = skin;
         }
 
         int count = Random.Range(minCoins + CurrentLevel * 3, maxCoins + CurrentLevel * 3 + 1);
@@ -121,6 +126,9 @@ public class GameManager : NetworkBehaviour
 
     private void CollectCoin(ulong collectorId)
     {
+        
+        CoinCollectedClientRpc();
+        
         if (collectorId == NetworkManager.ServerClientId) scoreHost.Value++;
         else scoreGuest.Value++;
 
@@ -131,13 +139,19 @@ public class GameManager : NetworkBehaviour
             ShowResultsClientRpc(scoreHost.Value, scoreGuest.Value, CurrentLevel < MaxLevel);
         }
     }
+    
+    [ClientRpc]
+    private void CoinCollectedClientRpc()
+    {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx(coinClip);
+    }
 
     [ClientRpc]
     private void ShowResultsClientRpc(int host, int guest, bool hasNext)
     {
-        string verdict = host == guest ? "Remis!"
-                       : ((host > guest) == IsHost ? "Wygrałeś!" : "Przegrałeś!");
-        resultText.text = $"{verdict}\nHost: {host}   Gość: {guest}";
+        string verdict = host == guest ? "Draw!"
+                       : ((host > guest) == IsHost ? "You won!!" : "You lost!!");
+        resultText.text = $"{verdict}\nHost: {host}   Guest: {guest}";
         resultPanel.SetActive(true);
 
         //tu klika sb tylko host player zwykly nei
